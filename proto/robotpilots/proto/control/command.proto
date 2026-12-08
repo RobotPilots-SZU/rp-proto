@@ -13,15 +13,57 @@ message DeployCommand {
   bool enter = 1;
 }
 
-// 单个命令请求
-message CommandRequest {
-  reserved 1;
-  reserved "request_id";
-  // 命令id
-  oneof cmd_id {
-    // 无参数命令
-    SimpleCommandType simple_cmd = 2;
-    // 吊射命令
-    DeployCommand deploy_cmd = 3;
+// 云台控制命令 (通常视觉用)
+message GimbalControlCommand {
+  // 目标Yaw角. 使用角度作为单位, 0表示正前方, 向左转头为正
+  float yaw = 1;
+  // 目标Pitch角. 使用角度作为单位, 0表示水平视线(相对于世界系水平), 向上为正
+  float pitch = 2;
+  // 目标yaw角速度
+  float yaw_speed = 3;
+  // 目标pitch角速度
+  float pitch_speed = 4;
+  // 目标yaw角加速度
+  float yaw_accel = 5;
+  // 目标pitch角加速度
+  float pitch_accel = 6;
+  // 理论上现在的yaw, 角度单位.
+  float yaw_current = 7;
+  // 理论上现在的pitch, 角度单位.
+  float pitch_current = 8;
+  // 延时执行时间, 单位毫秒
+  float delay_time = 9;
+}
+
+// 发射命令 (通常视觉用)
+message ShootCommand {
+  oneof shoot_type {
+    // n连发命令. n=0停止连发, n=1为单发, n>1为n连发
+    uint32 count = 1;
+    // true 为无限连发, false为停止连发
+    bool constant = 2;
   }
+}
+
+// 一批次下多个命令请求
+message CommandRequest {
+  reserved 2;
+  reserved "simple_cmd";
+
+  // 请求id, 如果不填则不会发送response
+  optional uint32 request_id = 1;
+  // 吊射命令
+  optional DeployCommand deploy_cmd = 3;
+  // 射击命令
+  optional ShootCommand shoot_cmd = 4;
+  // 云台控制命令
+  optional GimbalControlCommand gimbal_cmd = 5;
+}
+
+// 单个批次的命令响应, 触发式发送
+message CommandResponse {
+  // 响应的请求id
+  uint32 request_id = 1;
+  // 是否成功执行
+  bool succueed = 2;
 }
