@@ -10,6 +10,7 @@ import "robotpilots/proto/module/auto_aim.proto";
 import "robotpilots/proto/module/chassis.proto";
 import "robotpilots/proto/module/leg.proto";
 import "robotpilots/proto/module/motion.proto";
+import "robotpilots/proto/module/gimbal.proto";
 
 // 通用聚合消息
 message UniversalMessage {
@@ -21,6 +22,8 @@ message UniversalMessage {
   optional robotpilots.proto.control.CommandRequest command_request = 3;
   // 底盘状态报告
   optional robotpilots.proto.module.ChassisReport chassis_report = 4;
+  // 云台状态报告
+  optional robotpilots.proto.module.GimbalReport gimbal_report = 9;
   // 轮腿状态报告
   optional robotpilots.proto.module.LegReport leg_report = 5;
   // 运动模式

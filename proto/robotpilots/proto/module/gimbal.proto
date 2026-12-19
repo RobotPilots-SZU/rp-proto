@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package robotpilots.proto.module;
+
+// 云台反馈信息 
+message GimbalReport
+{
+  // 底盘电机编码值的yaw
+  float yaw_encoder = 1;
+  // imu的yaw (相对上电的坐标系)
+  float yaw_imu = 2;
+  // 枪管pitch (相对重力)
+  float pitch = 3;
+  // 过洞模式(缩头)
+  optional bool tunnel = 4;
+  // 巡逻模式
+  optional bool patrol = 5;
+}

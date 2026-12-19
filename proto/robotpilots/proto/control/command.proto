@@ -14,7 +14,7 @@ message DeployCommand {
 }
 
 // 云台控制命令 (通常视觉用)
-message GimbalControlCommand {
+message GimbalPosetureCommand {
   // 目标Yaw角. 使用角度作为单位, 0表示正前方, 向左转头为正
   float yaw = 1;
   // 目标Pitch角. 使用角度作为单位, 0表示水平视线(相对于世界系水平), 向上为正
@@ -35,6 +35,14 @@ message GimbalControlCommand {
   float delay_time = 9;
 }
 
+// 云台模式命令
+message GimbalModeCommand {
+  // 是否过洞(缩云台)
+  bool tunnel = 1;
+  // 巡逻模式
+  bool patrol = 2;
+}
+
 // 发射命令 (通常视觉用)
 message ShootCommand {
   oneof shoot_type {
@@ -43,6 +51,16 @@ message ShootCommand {
     // true 为无限连发, false为停止连发
     bool constant = 2;
   }
+}
+
+// 底盘控制命令
+message ChassisControlCommand {
+  // 上电系的右边为正
+  float speed_x = 1;
+  // 上电系的前方为正
+  float speed_y = 2;
+  // 是否开启小陀螺
+  optional bool spin = 3;
 }
 
 // 一批次下多个命令请求
@@ -56,8 +74,12 @@ message CommandRequest {
   optional DeployCommand deploy_cmd = 3;
   // 射击命令
   optional ShootCommand shoot_cmd = 4;
-  // 云台控制命令
-  optional GimbalControlCommand gimbal_cmd = 5;
+  // 云台姿态控制命令
+  optional GimbalPosetureCommand gimbal_posture_cmd = 5;
+  // 云台模式控制命令
+  optional GimbalModeCommand gimbal_mode_cmd = 6;
+  // 底盘控制命令
+  optional ChassisControlCommand chassis_control_cmd = 7;
 }
 
 // 单个批次的命令响应, 触发式发送
