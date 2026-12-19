@@ -1,0 +1,291 @@
+syntax = "proto3";
+
+package robotpilots.proto.tuning;
+
+// 属性数据类型，与 breeze::models::PropertyType 一一对应
+enum PropertyType {
+  // 未指定
+  PROPERTY_TYPE_UNSPECIFIED = 0;
+  // 32 位浮点数 (float)
+  PROPERTY_TYPE_F32 = 1;
+  // 32 位有符号整数 (int32)
+  PROPERTY_TYPE_I32 = 2;
+  // 32 位无符号整数 (uint32)
+  PROPERTY_TYPE_U32 = 3;
+  // 布尔值 (bool)
+  PROPERTY_TYPE_BOOL = 4;
+  // 8 位无符号枚举 (uint8)
+  PROPERTY_TYPE_ENUM8 = 5;
+}
+
+// 请求处理状态码
+enum StatusCode {
+  // 未指定
+  STATUS_CODE_UNSPECIFIED = 0;
+  // 成功
+  STATUS_CODE_OK = 1;
+  // 目标实例、属性或数据通路不存在
+  STATUS_CODE_NOT_FOUND = 2;
+  // 属性为只读，拒绝写入
+  STATUS_CODE_READ_ONLY = 3;
+  // 参数值类型与属性声明不匹配
+  STATUS_CODE_TYPE_MISMATCH = 4;
+  // 参数非法（越界、分页错误等）
+  STATUS_CODE_INVALID_ARGUMENT = 5;
+  // 操作不支持
+  STATUS_CODE_NOT_SUPPORTED = 6;
+  // 缓冲区或资源不足
+  STATUS_CODE_RESOURCE_EXHAUSTED = 7;
+  // 内部错误
+  STATUS_CODE_INTERNAL_ERROR = 8;
+}
+
+// 强类型属性值
+message PropertyValue {
+  oneof value {
+    // 浮点数值
+    float f32_value = 1;
+    // 有符号整数值
+    sint32 i32_value = 2;
+    // 无符号整数值
+    uint32 u32_value = 3;
+    // 布尔值
+    bool bool_value = 4;
+    // 8 位枚举值（低 8 位有效）
+    uint32 enum8_value = 5;
+  }
+}
+
+// 属性句柄
+message PropertyRef {
+  // 实例短 ID
+  uint32 instance_id = 1;
+  // 属性短 ID
+  uint32 property_id = 2;
+}
+
+// 实例元数据
+message InstanceInfo {
+  // 实例短 ID
+  uint32 instance_id = 1;
+  // 实例名称
+  string name = 2;
+  // 该实例下属性总数
+  uint32 property_count = 3;
+}
+
+// 属性元数据
+message PropertyInfo {
+  // 属性短 ID
+  uint32 property_id = 1;
+  // 属性名称
+  string name = 2;
+  // 属性类型
+  PropertyType type = 3;
+  // 是否只读
+  bool read_only = 4;
+}
+
+// 握手与能力查询请求
+message HelloRequest {
+  // 上位机协议主版本
+  uint32 client_protocol_version = 1;
+}
+
+// 握手与能力查询响应
+message HelloResponse {
+  // 固件协议主版本
+  uint32 protocol_version = 1;
+  // 已注册实例数量
+  uint32 instance_count = 2;
+  // 最大独立上报通路数
+  uint32 max_streams = 3;
+  // 固件支持的最小单通路采样周期（毫秒）
+  uint32 min_stream_period_ms = 4;
+  // 固件支持的最大单帧 payload 长度（字节）
+  uint32 max_frame_payload_bytes = 5;
+}
+
+// 分页列出实例请求
+message ListInstancesRequest {
+  // 起始下标
+  uint32 offset = 1;
+  // 请求返回的最大条数
+  uint32 limit = 2;
+}
+
+// 分页列出实例响应
+message ListInstancesResponse {
+  // 实例总数量
+  uint32 total = 1;
+  // 本页实例列表
+  repeated InstanceInfo instances = 2;
+}
+
+// 分页列出实例属性请求
+message ListPropertiesRequest {
+  // 目标实例短 ID
+  uint32 instance_id = 1;
+  // 起始下标
+  uint32 offset = 2;
+  // 请求返回的最大条数
+  uint32 limit = 3;
+}
+
+// 分页列出实例属性响应
+message ListPropertiesResponse {
+  // 该实例属性总数量
+  uint32 total = 1;
+  // 本页属性列表
+  repeated PropertyInfo properties = 2;
+}
+
+// 读取单个属性请求
+message GetPropertyRequest {
+  // 属性句柄
+  PropertyRef target = 1;
+}
+
+// 读取单个属性响应
+message GetPropertyResponse {
+  // 属性句柄
+  PropertyRef target = 1;
+  // 属性类型
+  PropertyType type = 2;
+  // 当前值
+  PropertyValue value = 3;
+}
+
+// 写入单个属性请求
+message SetPropertyRequest {
+  // 属性句柄
+  PropertyRef target = 1;
+  // 待写入值
+  PropertyValue value = 2;
+}
+
+// 写入单个属性响应（不回读值，需要时由上位机再发 GetProperty）
+message SetPropertyResponse {
+  // 属性句柄
+  PropertyRef target = 1;
+}
+
+// 单条上报通路配置
+message StreamConfig {
+  // 通路 ID，由上位机指定，范围 [0, max_streams)
+  uint32 stream_id = 1;
+  // 绑定的目标属性句柄
+  PropertyRef target = 2;
+  // 该通路独立的采样与上报周期（毫秒），固件会夹紧到 >= min_stream_period_ms
+  uint32 period_ms = 3;
+  // 该通路是否参与传输
+  bool enabled = 4;
+}
+
+// 新增或更新单条上报通路请求
+message SetStreamRequest {
+  // 通路配置
+  StreamConfig config = 1;
+}
+
+// 移除单条或全部上报通路请求
+message RemoveStreamRequest {
+  // 为 true 时清空所有通路，忽略 stream_id
+  bool clear_all = 1;
+  // 要移除的通路 ID
+  uint32 stream_id = 2;
+}
+
+// 全局上报总开关请求（保留各通路配置与频率，仅暂停/恢复传输）
+message SetStreamingEnabledRequest {
+  // 是否启用上报
+  bool enabled = 1;
+}
+
+// 分页查询当前已配置通路表请求
+message ListStreamsRequest {
+  // 起始下标
+  uint32 offset = 1;
+  // 请求返回的最大条数
+  uint32 limit = 2;
+}
+
+// 分页查询当前已配置通路表响应
+message ListStreamsResponse {
+  // 当前全局总开关状态
+  bool streaming_enabled = 1;
+  // 已配置通路总数
+  uint32 total = 2;
+  // 本页通路列表
+  repeated StreamConfig streams = 3;
+}
+
+// 单条通路独立上报数据（每条通路拥有独立的周期、序号和时间戳）
+message StreamData {
+  // 通路 ID
+  uint32 stream_id = 1;
+  // 该通路独立的递增序号，用于单路丢帧统计
+  uint32 seq = 2;
+  // 采样时刻时间戳（毫秒）
+  uint32 timestamp_ms = 3;
+  // 强类型采样值（无损）
+  PropertyValue value = 4;
+}
+
+// 上位机 -> 下位机 请求信封
+message TuningRequest {
+  // 请求序列号，响应中会原样回显
+  uint32 request_id = 1;
+  oneof payload {
+    // 握手与能力查询
+    HelloRequest hello = 2;
+    // 列出实例
+    ListInstancesRequest list_instances = 3;
+    // 列出属性
+    ListPropertiesRequest list_properties = 4;
+    // 读取属性
+    GetPropertyRequest get_property = 5;
+    // 写入属性
+    SetPropertyRequest set_property = 6;
+    // 新增或更新单条上报通路
+    SetStreamRequest set_stream = 7;
+    // 移除单条或全部上报通路
+    RemoveStreamRequest remove_stream = 8;
+    // 全局上报总开关
+    SetStreamingEnabledRequest set_streaming_enabled = 9;
+    // 查询当前已配置的通路表
+    ListStreamsRequest list_streams = 10;
+  }
+}
+
+// RPC 响应信封
+message TuningResponse {
+  // 对应的请求序列号
+  uint32 request_id = 1;
+  // 执行状态码
+  StatusCode status = 2;
+  oneof payload {
+    // 握手响应
+    HelloResponse hello = 3;
+    // 实例列表响应
+    ListInstancesResponse list_instances = 4;
+    // 属性列表响应
+    ListPropertiesResponse list_properties = 5;
+    // 读取响应
+    GetPropertyResponse get_property = 6;
+    // 写入响应
+    SetPropertyResponse set_property = 7;
+    // 通路表查询响应
+    ListStreamsResponse list_streams = 8;
+  }
+}
+
+// 下位机 -> 上位机 响应/事件信封
+message TuningMessage {
+  oneof kind {
+    // RPC 响应
+    TuningResponse response = 1;
+    // 单条通路独立上报数据
+    StreamData stream_data = 2;
+  }
+}
