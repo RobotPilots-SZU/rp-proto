@@ -1,0 +1,6 @@
+robotpilots.proto.tuning.InstanceInfo.name max_size:24
+robotpilots.proto.tuning.PropertyInfo.name max_size:24
+
+robotpilots.proto.tuning.ListInstancesResponse.instances max_count:4
+robotpilots.proto.tuning.ListPropertiesResponse.properties max_count:4
+robotpilots.proto.tuning.ListStreamsResponse.streams max_count:4
